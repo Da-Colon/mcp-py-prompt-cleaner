@@ -1,7 +1,9 @@
 import asyncio
+import json
 import logging
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
+from mcp.types import Tool, TextContent
 from tools.cleaner import clean_prompt
 from schemas import CleanPromptInput, CleanPromptOutput
 from llm.client import LLMTimeoutError, LLMHttpError, LLMNetworkError
@@ -35,14 +37,17 @@ async def clean_prompt_tool(
         input_data = CleanPromptInput(
             raw_prompt=raw_prompt, context=context, mode=mode, temperature=temperature
         )
+        logger.debug("Input validated: %s", input_data)
 
         # Call implementation
+        logger.debug("Calling clean_prompt function...")
         result = await clean_prompt(
             raw_prompt=input_data.raw_prompt,
             context=input_data.context,
             mode=input_data.mode,
             temperature=input_data.temperature,
         )
+        logger.debug("clean_prompt returned: %s (type: %s)", result, type(result))
 
         # Return the result directly
         return result
@@ -59,25 +64,31 @@ async def clean_prompt_tool(
 
 
 @app.call_tool()
-async def call_tool(name: str, arguments: dict) -> CleanPromptOutput:
+async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     """Handle tool calls following MCP protocol"""
     logger.info("Tool called: %s with args: %s", name, arguments)
 
     if name == "clean_prompt":
-        return await clean_prompt_tool(**arguments)
+        result = await clean_prompt_tool(**arguments)
+        # Serialize the CleanPromptOutput to JSON and wrap in TextContent
+        if hasattr(result, "model_dump"):
+            result_json = json.dumps(result.model_dump())
+        else:
+            result_json = json.dumps(result)
+        return [TextContent(type="text", text=result_json)]
     else:
         raise ValueError(f"Unknown tool: {name}")
 
 
 @app.list_tools()
-async def list_tools() -> list:
+async def list_tools() -> list[Tool]:
     """List available tools"""
     return [
-        {
-            "name": "clean_prompt",
-            "description": "Enhance and clean raw prompts using AI. Accepts raw_prompt, context, mode (code/general), and temperature parameters.",
-            "inputSchema": CleanPromptInput.model_json_schema(),
-        }
+        Tool(
+            name="clean_prompt",
+            description="Enhance and clean raw prompts using AI. Accepts raw_prompt, context, mode (code/general), and temperature parameters.",
+            inputSchema=CleanPromptInput.model_json_schema(),
+        )
     ]
 
 

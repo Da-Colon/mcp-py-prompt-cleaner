@@ -83,7 +83,7 @@ class LLMClient:
                     )
                     response.raise_for_status()
 
-                    data = await response.json()
+                    data = response.json()
                     if "choices" not in data or not data["choices"]:
                         raise LLMHttpError("Invalid response format: no choices")
 
