@@ -1,0 +1,11 @@
+[project]
+dependencies = [
+  "mcp[cli]>=1.17.0",
+  "pytest>=8.4.2",
+  "python-dotenv>=1.1.1",
+]
+description = "Add your description here"
+name = "mcp-py-prompt-cleaner"
+readme = "README.md"
+requires-python = ">=3.11"
+version = "0.1.0"

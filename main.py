@@ -1,0 +1,14 @@
+import asyncio
+from mcp.server import Server
+from mcp.server.stdio import stdio_server
+
+app = Server("mcp-py-prompt-cleaner")
+
+
+async def main():
+    async with stdio_server() as streams:
+        await app.run(streams[0], streams[1], app.create_initialization_options())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

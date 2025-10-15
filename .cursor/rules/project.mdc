@@ -1,0 +1,7 @@
+---
+alwaysApply: true
+---
+
+[DETAILS] Python3.11; mcp[cli]>=1.17.0;
+[RULES] Always refer back to plan or docs; tested code.
+[DOCS] refer to MCP Docs if modelcontextprovider code is involved
