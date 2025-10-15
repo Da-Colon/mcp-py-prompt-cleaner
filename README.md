@@ -1,5 +1,7 @@
 # MCP Prompt Cleaner
 
+![Prompt Cleaner Banner](prompt-cleaner-banner-1280x640.png)
+
 A Model Context Protocol (MCP) server that uses AI to enhance and clean raw prompts, making them more clear, actionable, and effective.
 
 ## Features
