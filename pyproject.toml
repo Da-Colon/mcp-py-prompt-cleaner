@@ -9,7 +9,7 @@ dependencies = [
   "pytest-mock>=3.12.0",
   "python-dotenv>=1.1.1",
 ]
-description = "Add your description here"
+description = "MCP server for AI-powered prompt enhancement and cleaning"
 name = "mcp-py-prompt-cleaner"
 readme = "README.md"
 requires-python = ">=3.11"
