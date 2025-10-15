@@ -4,6 +4,7 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from tools.cleaner import clean_prompt
 from schemas import CleanPromptInput, CleanPromptOutput
+from llm.client import LLMTimeoutError, LLMHttpError, LLMNetworkError
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -12,7 +13,6 @@ logger = logging.getLogger(__name__)
 app = Server("mcp-py-prompt-cleaner")
 
 
-@app.call_tool()
 async def clean_prompt_tool(
     raw_prompt: str, context: str = "", mode: str = "general", temperature: float = 0.2
 ) -> CleanPromptOutput:
@@ -31,16 +31,42 @@ async def clean_prompt_tool(
     logger.info("clean_prompt tool called with mode: %s", mode)
 
     try:
-        result = await clean_prompt(
-            raw_prompt=raw_prompt,
-            context=context,
-            mode=mode,
-            temperature=temperature,
+        # Validate input
+        input_data = CleanPromptInput(
+            raw_prompt=raw_prompt, context=context, mode=mode, temperature=temperature
         )
+
+        # Call implementation
+        result = await clean_prompt(
+            raw_prompt=input_data.raw_prompt,
+            context=input_data.context,
+            mode=input_data.mode,
+            temperature=input_data.temperature,
+        )
+
+        # Return the result directly
         return result
-    except Exception as e:
-        logger.error("Error in clean_prompt tool: %s", e)
+
+    except (ValueError, TypeError, KeyError, FileNotFoundError) as e:
+        logger.error("Input validation error in clean_prompt tool: %s", e)
         raise
+    except (LLMTimeoutError, LLMHttpError, LLMNetworkError) as e:
+        logger.error("LLM service error in clean_prompt tool: %s", e)
+        raise
+    except RuntimeError as e:
+        logger.error("Runtime error in clean_prompt tool: %s", e)
+        raise
+
+
+@app.call_tool()
+async def call_tool(name: str, arguments: dict) -> CleanPromptOutput:
+    """Handle tool calls following MCP protocol"""
+    logger.info("Tool called: %s with args: %s", name, arguments)
+
+    if name == "clean_prompt":
+        return await clean_prompt_tool(**arguments)
+    else:
+        raise ValueError(f"Unknown tool: {name}")
 
 
 @app.list_tools()
