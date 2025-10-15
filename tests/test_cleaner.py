@@ -212,8 +212,8 @@ class TestCleaner:
     @pytest.mark.asyncio
     async def test_file_not_found_error(self):
         """Test handling of missing system prompt file"""
-        # Clear the cache by patching the module
-        with patch("tools.cleaner._system_prompt_cache", None):
+        # Clear the cache by patching the class attribute
+        with patch("tools.cleaner._SystemPromptCache._cache", None):
             with patch(
                 "builtins.open", side_effect=FileNotFoundError("File not found")
             ):
