@@ -44,12 +44,12 @@ class TestIntegration:
         tools = await list_tools()
 
         assert len(tools) == 1
-        assert tools[0]["name"] == "clean_prompt"
-        assert "Enhance and clean raw prompts" in tools[0]["description"]
-        assert "inputSchema" in tools[0]
+        assert tools[0].name == "clean_prompt"
+        assert "Enhance and clean raw prompts" in tools[0].description
+        assert hasattr(tools[0], "inputSchema")
 
         # Verify input schema structure
-        schema = tools[0]["inputSchema"]
+        schema = tools[0].inputSchema
         assert schema["type"] == "object"
         assert "properties" in schema
         assert "raw_prompt" in schema["properties"]
@@ -82,8 +82,8 @@ class TestIntegration:
                 assert result.quality.score == 4
 
     @pytest.mark.asyncio
-    async def test_cleaner_tool_call_alias(self, mock_system_prompt, mock_llm_response):
-        """Test cleaner tool call alias - now just tests the main tool"""
+    async def test_clean_prompt_defaults(self, mock_system_prompt, mock_llm_response):
+        """Test clean_prompt tool with default parameters"""
         with patch("builtins.open", mock_open(read_data=mock_system_prompt)):
             with patch("tools.cleaner.LLMClient") as mock_client_class:
                 mock_client = AsyncMock()
@@ -101,10 +101,10 @@ class TestIntegration:
                 assert "cleaned" in result.model_dump()
 
     @pytest.mark.asyncio
-    async def test_sanitize_prompt_tool_call_alias(
+    async def test_clean_prompt_minimal_input(
         self, mock_system_prompt, mock_llm_response
     ):
-        """Test sanitize-prompt tool call alias - now just tests the main tool"""
+        """Test clean_prompt tool with minimal required input"""
         with patch("builtins.open", mock_open(read_data=mock_system_prompt)):
             with patch("tools.cleaner.LLMClient") as mock_client_class:
                 mock_client = AsyncMock()

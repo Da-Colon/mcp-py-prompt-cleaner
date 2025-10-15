@@ -30,7 +30,20 @@ pip install -e .
 
 ## Configuration
 
-Create a `.env` file in the project root:
+### Local LLM (LMStudio) - Default Setup
+
+The server is configured by default to work with local LLMs like LMStudio. No API key is required:
+
+```bash
+# Default configuration (no .env file needed)
+# LLM_API_ENDPOINT=http://localhost:1234/v1/chat/completions
+# LLM_API_KEY=None (not required for local LLMs)
+# LLM_MODEL=local-model
+```
+
+### Cloud LLM (OpenAI, Anthropic, etc.)
+
+For cloud-based LLMs, create a `.env` file in the project root:
 
 ```bash
 # LLM API Configuration
@@ -43,6 +56,13 @@ LLM_MAX_TOKENS=600
 # Retry Configuration
 CONTENT_MAX_RETRIES=2
 ```
+
+### LMStudio Setup
+
+1. Download and install [LMStudio](https://lmstudio.ai/)
+2. Start LMStudio and load a model
+3. Start the local server (usually on `http://localhost:1234`)
+4. The MCP server will automatically connect to your local LLM
 
 ## Running the Server
 
@@ -63,14 +83,31 @@ The server provides a `clean_prompt` tool that accepts:
 
 ### Example Tool Call
 
+The tool is called directly with parameters:
+
+```python
+# Direct function call
+result = await clean_prompt_tool(
+    raw_prompt="help me write code",
+    context="web development with Python",
+    mode="code",
+    temperature=0.1
+)
+```
+
+Or via MCP protocol:
+
 ```json
 {
-  "name": "clean_prompt",
-  "arguments": {
-    "raw_prompt": "help me write code",
-    "context": "web development with Python",
-    "mode": "code",
-    "temperature": 0.1
+  "method": "tools/call",
+  "params": {
+    "name": "clean_prompt",
+    "arguments": {
+      "raw_prompt": "help me write code",
+      "context": "web development with Python",
+      "mode": "code",
+      "temperature": 0.1
+    }
   }
 }
 ```
@@ -102,16 +139,31 @@ The server provides a `clean_prompt` tool that accepts:
 
 ### Claude Desktop
 
-Add this to your Claude Desktop configuration file:
+#### For Local LLM (LMStudio) - No API Key Required
 
 ```json
 {
   "mcpServers": {
     "mcp-py-prompt-cleaner": {
       "command": "python",
-      "args": ["/path/to/your/project/main.py"],
+      "args": ["main.py"]
+    }
+  }
+}
+```
+
+#### For Cloud LLM (OpenAI, etc.) - API Key Required
+
+```json
+{
+  "mcpServers": {
+    "mcp-py-prompt-cleaner": {
+      "command": "python",
+      "args": ["main.py"],
       "env": {
-        "LLM_API_KEY": "your-api-key-here"
+        "LLM_API_KEY": "your-api-key-here",
+        "LLM_API_ENDPOINT": "https://api.openai.com/v1/chat/completions",
+        "LLM_MODEL": "gpt-4"
       }
     }
   }

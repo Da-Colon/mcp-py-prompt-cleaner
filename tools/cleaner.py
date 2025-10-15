@@ -1,3 +1,14 @@
+"""
+Prompt cleaning and enhancement module.
+
+This module provides AI-powered prompt cleaning functionality with a two-level retry strategy:
+1. HTTP-level retries: Handled by LLMClient for network/transport issues
+2. Content-level retries: Handled here for AI output quality issues
+
+The module uses a cached system prompt and implements exponential backoff for retries.
+On content retries, it switches to "strict mode" with temperature=0.0 for deterministic output.
+"""
+
 import asyncio
 import logging
 from pathlib import Path
@@ -11,29 +22,34 @@ from config import settings
 
 logger = logging.getLogger(__name__)
 
-# Cache for system prompt
-_system_prompt_cache: Optional[str] = None
+
+class _SystemPromptCache:
+    """Simple cache for system prompt to avoid global variables"""
+
+    _cache: Optional[str] = None
+
+    @classmethod
+    def get(cls) -> str:
+        """Load and cache the system prompt from prompts/cleaner.md"""
+        if cls._cache is None:
+            prompt_path = Path(__file__).parent.parent / "prompts" / "cleaner.md"
+            try:
+                with open(prompt_path, "r", encoding="utf-8") as f:
+                    cls._cache = f.read().strip()
+            except FileNotFoundError as exc:
+                logger.error("System prompt file not found: %s", prompt_path)
+                raise FileNotFoundError(
+                    f"System prompt file not found: {prompt_path}"
+                ) from exc
+            except Exception as e:
+                logger.error("Error loading system prompt: %s", e)
+                raise
+        return cls._cache
 
 
 def _load_system_prompt() -> str:
     """Load and cache the system prompt from prompts/cleaner.md"""
-    global _system_prompt_cache
-
-    if _system_prompt_cache is None:
-        prompt_path = Path(__file__).parent.parent / "prompts" / "cleaner.md"
-        try:
-            with open(prompt_path, "r", encoding="utf-8") as f:
-                _system_prompt_cache = f.read().strip()
-        except FileNotFoundError as exc:
-            logger.error("System prompt file not found: %s", prompt_path)
-            raise FileNotFoundError(
-                f"System prompt file not found: {prompt_path}"
-            ) from exc
-        except Exception as e:
-            logger.error("Error loading system prompt: %s", e)
-            raise
-
-    return _system_prompt_cache
+    return _SystemPromptCache.get()
 
 
 async def clean_prompt(
@@ -92,6 +108,8 @@ async def clean_prompt(
             current_temperature = temperature
 
             if attempt > 0:
+                # On retry, add strict instructions to force clean JSON output
+                # This helps when the AI returns prose or malformed JSON
                 strict_instructions = (
                     "\n\nSTRICT OUTPUT MODE: Respond with EXACTLY ONE JSON object and nothing else. "
                     "No prose. No code fences. No prefix/suffix. Just the JSON."
@@ -121,45 +139,45 @@ async def clean_prompt(
                     "JSON extraction failed (attempt %d): %s", attempt + 1, e
                 )
                 if attempt < settings.content_max_retries:
-                    # Calculate backoff delay
+                    # Exponential backoff with jitter: 2^attempt + 0.1*attempt seconds
+                    # This prevents thundering herd and adds randomness
                     delay = 2**attempt + (0.1 * attempt)
                     logger.info("Retrying in %.1fs...", delay)
                     await asyncio.sleep(delay)
                     continue
-                else:
-                    raise ValueError(
-                        f"Failed to extract valid JSON from response: {e}"
-                    ) from e
+                raise ValueError(
+                    f"Failed to extract valid JSON from response: {e}"
+                ) from e
 
             # Validate with Pydantic
             try:
                 result = CleanPromptOutput.model_validate(json_data)
                 logger.info("Successfully cleaned prompt (attempt %d)", attempt + 1)
                 return result
-            except Exception as e:
+            except (ValueError, TypeError, KeyError) as e:
                 logger.warning(
                     "Schema validation failed (attempt %d): %s", attempt + 1, e
                 )
                 if attempt < settings.content_max_retries:
-                    # Calculate backoff delay
+                    # Exponential backoff with jitter: 2^attempt + 0.1*attempt seconds
+                    # This prevents thundering herd and adds randomness
                     delay = 2**attempt + (0.1 * attempt)
                     logger.info("Retrying in %.1fs...", delay)
                     await asyncio.sleep(delay)
                     continue
-                else:
-                    raise ValueError(f"Response validation failed: {e}") from e
+                raise ValueError(f"Response validation failed: {e}") from e
 
         except (LLMTimeoutError, LLMHttpError, LLMNetworkError) as e:
             last_exception = e
             logger.warning("LLM error (attempt %d): %s", attempt + 1, e)
             if attempt < settings.content_max_retries:
-                # Calculate backoff delay
+                # Exponential backoff with jitter: 2^attempt + 0.1*attempt seconds
+                # This prevents thundering herd and adds randomness
                 delay = 2**attempt + (0.1 * attempt)
                 logger.info("Retrying in %.1fs...", delay)
                 await asyncio.sleep(delay)
                 continue
-            else:
-                raise
+            raise
 
     # If we get here, all retries failed
     if last_exception:

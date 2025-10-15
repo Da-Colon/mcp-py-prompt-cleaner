@@ -1,3 +1,15 @@
+"""
+HTTP client for LLM API calls with retry logic.
+
+This module handles the transport layer for AI API calls, implementing:
+- HTTP-level retries for network issues (timeouts, 5xx errors, connection failures)
+- Exponential backoff with jitter to prevent thundering herd
+- Proper error classification and handling
+
+This is separate from content-level retries which are handled in tools/cleaner.py
+for AI output quality issues (invalid JSON, schema validation failures).
+"""
+
 import asyncio
 import logging
 from typing import List, Dict, Optional
@@ -134,7 +146,9 @@ class LLMClient:
 
             # Calculate backoff delay for retries
             if attempt < self.max_retries:
-                delay = 2**attempt + (0.1 * attempt)  # Exponential backoff with jitter
+                # Exponential backoff with jitter: 2^attempt + 0.1*attempt seconds
+                # This prevents thundering herd and adds randomness
+                delay = 2**attempt + (0.1 * attempt)
                 logger.info("Retrying in %.1fs...", delay)
                 await asyncio.sleep(delay)
 

@@ -1,6 +1,6 @@
 import pytest
 import httpx
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, patch, Mock
 from llm.client import LLMClient, LLMTimeoutError, LLMHttpError, LLMNetworkError
 
 
@@ -28,11 +28,14 @@ class TestLLMClient:
         }
 
         with patch("httpx.AsyncClient") as mock_client:
-            mock_client.return_value.__aenter__.return_value.post.return_value.json.return_value = (
-                mock_response
+            mock_response_obj = Mock()  # Use regular Mock for response object
+            mock_response_obj.json.return_value = (
+                mock_response  # Make json() return the data
             )
-            mock_client.return_value.__aenter__.return_value.post.return_value.raise_for_status.return_value = (
-                None
+            mock_response_obj.raise_for_status.return_value = None
+
+            mock_client.return_value.__aenter__.return_value.post.return_value = (
+                mock_response_obj
             )
 
             result = await client.chat_completions(
@@ -128,11 +131,14 @@ class TestLLMClient:
         mock_response = {"invalid": "response"}
 
         with patch("httpx.AsyncClient") as mock_client:
-            mock_client.return_value.__aenter__.return_value.post.return_value.json.return_value = (
-                mock_response
+            mock_response_obj = Mock()  # Use regular Mock for response object
+            mock_response_obj.json.return_value = (
+                mock_response  # Make json() return the data
             )
-            mock_client.return_value.__aenter__.return_value.post.return_value.raise_for_status.return_value = (
-                None
+            mock_response_obj.raise_for_status.return_value = None
+
+            mock_client.return_value.__aenter__.return_value.post.return_value = (
+                mock_response_obj
             )
 
             with pytest.raises(LLMHttpError, match="Invalid response format"):
@@ -149,11 +155,14 @@ class TestLLMClient:
         mock_response = {"choices": [{"message": {"content": ""}}]}
 
         with patch("httpx.AsyncClient") as mock_client:
-            mock_client.return_value.__aenter__.return_value.post.return_value.json.return_value = (
-                mock_response
+            mock_response_obj = Mock()  # Use regular Mock for response object
+            mock_response_obj.json.return_value = (
+                mock_response  # Make json() return the data
             )
-            mock_client.return_value.__aenter__.return_value.post.return_value.raise_for_status.return_value = (
-                None
+            mock_response_obj.raise_for_status.return_value = None
+
+            mock_client.return_value.__aenter__.return_value.post.return_value = (
+                mock_response_obj
             )
 
             with pytest.raises(LLMHttpError, match="Empty response content"):
@@ -171,11 +180,12 @@ class TestLLMClient:
             mock_response = {
                 "choices": [{"message": {"content": '{"cleaned": "test"}'}}]
             }
-            mock_client.return_value.__aenter__.return_value.post.return_value.json.return_value = (
-                mock_response
-            )
-            mock_client.return_value.__aenter__.return_value.post.return_value.raise_for_status.return_value = (
-                None
+            mock_response_obj = Mock()  # Use regular Mock for response object
+            mock_response_obj.json.return_value = mock_response
+            mock_response_obj.raise_for_status.return_value = None
+
+            mock_client.return_value.__aenter__.return_value.post.return_value = (
+                mock_response_obj
             )
 
             await client.chat_completions(
@@ -200,11 +210,12 @@ class TestLLMClient:
             mock_response = {
                 "choices": [{"message": {"content": '{"cleaned": "test"}'}}]
             }
-            mock_client.return_value.__aenter__.return_value.post.return_value.json.return_value = (
-                mock_response
-            )
-            mock_client.return_value.__aenter__.return_value.post.return_value.raise_for_status.return_value = (
-                None
+            mock_response_obj = Mock()  # Use regular Mock for response object
+            mock_response_obj.json.return_value = mock_response
+            mock_response_obj.raise_for_status.return_value = None
+
+            mock_client.return_value.__aenter__.return_value.post.return_value = (
+                mock_response_obj
             )
 
             messages = [{"role": "user", "content": "test prompt"}]

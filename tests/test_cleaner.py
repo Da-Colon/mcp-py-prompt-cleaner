@@ -212,15 +212,13 @@ class TestCleaner:
     @pytest.mark.asyncio
     async def test_file_not_found_error(self):
         """Test handling of missing system prompt file"""
-        # Clear the cache first
-        from tools.cleaner import _system_prompt_cache
-        import tools.cleaner
-
-        tools.cleaner._system_prompt_cache = None
-
-        with patch("builtins.open", side_effect=FileNotFoundError("File not found")):
-            with pytest.raises(FileNotFoundError):
-                await clean_prompt("test prompt")
+        # Clear the cache by patching the module
+        with patch("tools.cleaner._system_prompt_cache", None):
+            with patch(
+                "builtins.open", side_effect=FileNotFoundError("File not found")
+            ):
+                with pytest.raises(FileNotFoundError):
+                    await clean_prompt("test prompt")
 
     @pytest.mark.asyncio
     async def test_context_parameter(self, mock_system_prompt, mock_llm_response):
@@ -241,3 +239,24 @@ class TestCleaner:
                 call_args = mock_client.chat_completions.call_args
                 messages = call_args[1]["messages"]
                 assert "CONTEXT: I'm building a web app" in messages[1]["content"]
+
+    @pytest.mark.asyncio
+    async def test_system_prompt_caching(self, mock_system_prompt, mock_llm_response):
+        """Test that system prompt is cached and reused"""
+        # Clear the cache first to ensure fresh state
+        with patch("tools.cleaner._SystemPromptCache._cache", None):
+            with patch(
+                "builtins.open", mock_open(read_data=mock_system_prompt)
+            ) as mock_file:
+                with patch("tools.cleaner.LLMClient") as mock_client_class:
+                    mock_client = AsyncMock()
+                    mock_client.chat_completions.return_value = mock_llm_response
+                    mock_client_class.return_value = mock_client
+
+                    # First call should read the file
+                    await clean_prompt("test prompt 1")
+                    assert mock_file.call_count == 1
+
+                    # Second call should use cache (no additional file reads)
+                    await clean_prompt("test prompt 2")
+                    assert mock_file.call_count == 1  # Still 1, not 2

@@ -21,6 +21,10 @@ async def clean_prompt_tool(
     """
     Enhance and clean raw prompts using AI.
 
+    This function uses a two-level retry strategy:
+    1. HTTP-level retries for network/transport issues
+    2. Content-level retries for AI output quality issues
+
     Args:
         raw_prompt: The user's raw, unpolished prompt
         context: Additional context about the task
@@ -29,6 +33,22 @@ async def clean_prompt_tool(
 
     Returns:
         CleanPromptOutput with enhanced prompt and metadata
+
+    Raises:
+        ValueError: If input validation fails (empty prompt, invalid mode/temperature)
+        FileNotFoundError: If system prompt file is missing
+        LLMTimeoutError: If AI request times out after all retries
+        LLMHttpError: If AI API returns HTTP error after all retries
+        LLMNetworkError: If network error occurs after all retries
+
+    Example:
+        >>> result = await clean_prompt_tool(
+        ...     raw_prompt="help me write code",
+        ...     context="web development",
+        ...     mode="code",
+        ...     temperature=0.1
+        ... )
+        >>> print(result.cleaned)
     """
     logger.info("clean_prompt tool called with mode: %s", mode)
 
