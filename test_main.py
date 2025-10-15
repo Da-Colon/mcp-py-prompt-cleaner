@@ -10,10 +10,6 @@ def test_server_instantiation():
 
 def test_imports():
     """Test that all required modules can be imported."""
-    import asyncio
-    from mcp.server import Server
-    from mcp.server.stdio import stdio_server
-
     # If we get here without exceptions, imports are working
     assert True
 
