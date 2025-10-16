@@ -11,8 +11,10 @@ A Model Context Protocol (MCP) server that uses AI to enhance and clean raw prom
 - **Context-Aware Processing**: Accepts additional context to guide the enhancement process
 - **Mode-Specific Optimization**: Supports both "general" and "code" modes for different use cases
 - **Quality Assessment**: Provides quality scores and detailed feedback on enhanced prompts
-- **Retry Logic**: Robust error handling with exponential backoff for reliability
+- **Two-Level Retry Strategy**: HTTP-level retries for network issues, content-level retries for AI output quality
+- **Exponential Backoff**: Robust error handling with jitter to prevent thundering herd
 - **MCP Integration**: Full MCP protocol compliance with stdio transport
+- **Production Ready**: Comprehensive test coverage, clean code, and robust error handling
 
 ## Installation
 
@@ -27,6 +29,8 @@ uv sync
 ```bash
 pip install -e .
 ```
+
+Note: This project uses `pyproject.toml` for dependency management.
 
 ## Configuration
 
@@ -56,6 +60,8 @@ LLM_MAX_TOKENS=600
 # Retry Configuration
 CONTENT_MAX_RETRIES=2
 ```
+
+Note: `.env` file support is provided by `pydantic-settings` - no additional dependencies required.
 
 ### LMStudio Setup
 
@@ -179,7 +185,7 @@ The server uses stdio transport and can be configured with any MCP-compatible cl
 ### Running Tests
 
 ```bash
-pytest
+uv run pytest
 ```
 
 ### Test Coverage
@@ -218,4 +224,4 @@ The project includes comprehensive tests for:
 
 ## License
 
-[Add your license information here]
+This project is open source. Please add your preferred license information here.
