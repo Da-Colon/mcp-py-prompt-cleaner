@@ -1,4 +1,4 @@
-from typing import List, Optional, Literal
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -8,7 +8,7 @@ class CleanPromptInput(BaseModel):
     raw_prompt: str = Field(description="The user's raw, unpolished prompt")
     context: str = Field(default="", description="Additional context about the task")
     mode: Literal["code", "general"] = "general"
-    temperature: Optional[float] = Field(default=0.2, ge=0.0, le=1.0)
+    temperature: float = Field(default=0.2, ge=0.0, le=1.0)
 
 
 class QualityScore(BaseModel):
