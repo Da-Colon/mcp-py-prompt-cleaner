@@ -12,7 +12,7 @@ from llm.client import LLMTimeoutError, LLMHttpError, LLMNetworkError
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = Server("mcp-py-prompt-cleaner")
+app = Server("mcp-prompt-cleaner")
 
 
 async def clean_prompt_tool(

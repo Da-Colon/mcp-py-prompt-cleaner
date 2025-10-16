@@ -196,7 +196,7 @@ cli = [
 ]
 
 [[package]]
-name = "mcp-py-prompt-cleaner"
+name = "mcp-prompt-cleaner"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

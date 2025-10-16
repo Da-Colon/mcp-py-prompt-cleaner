@@ -150,7 +150,7 @@ Or via MCP protocol:
 ```json
 {
   "mcpServers": {
-    "mcp-py-prompt-cleaner": {
+    "mcp-prompt-cleaner": {
       "command": "python",
       "args": ["main.py"]
     }
@@ -163,7 +163,7 @@ Or via MCP protocol:
 ```json
 {
   "mcpServers": {
-    "mcp-py-prompt-cleaner": {
+    "mcp-prompt-cleaner": {
       "command": "python",
       "args": ["main.py"],
       "env": {
