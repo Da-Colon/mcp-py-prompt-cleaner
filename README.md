@@ -1,3 +1,5 @@
+> This project was created as an enchancement to [Prompt Cleaner](https://github.com/Da-Colon/prompt-cleaner-mcp) that was written in Typescript. As well as an enhancement. This is my 'rosetta' stone project. That I can easily follow to have a deeper understanding on Python. Oh obvious this was Coded with the help of Cursor
+
 # MCP Prompt Cleaner
 
 ![Prompt Cleaner Banner](prompt-cleaner-banner-1280x640.png)
@@ -224,4 +226,4 @@ The project includes comprehensive tests for:
 
 ## License
 
-This project is open source. Please add your preferred license information here.
+MIT
